@@ -104,11 +104,22 @@ textarea{min-height:70px;resize:vertical}
       <label for="email">Adresse e-mail</label>
       <input id="email" type="email" required autocomplete="username">
       <label for="pass">Mot de passe</label>
-      <input id="pass" type="password" required minlength="8" autocomplete="current-password">
+      <div style="position:relative"><input id="pass" type="password" required minlength="8" autocomplete="current-password" style="padding-right:84px"><button class="linkbtn" id="eye" type="button" style="position:absolute;right:10px;top:50%;transform:translateY(-50%)">Voir</button></div>
       <button class="btn block" id="btn-login" type="submit">Me connecter</button>
     </form>
     <div id="login-msg"></div>
-    <p style="margin-top:14px;font-size:14px"><button class="linkbtn" id="toggle-mode" type="button">Créer mon compte</button></p>
+    <p style="margin-top:14px;font-size:14px"><button class="linkbtn" id="toggle-mode" type="button">Créer mon compte</button> &nbsp;·&nbsp; <button class="linkbtn" id="forgot" type="button">Mot de passe oublié</button></p>
+  </section>
+
+  <!-- nouveau mot de passe -->
+  <section id="v-newpass" class="center card hidden">
+    <h2>Nouveau mot de passe</h2>
+    <form id="f-newpass">
+      <label for="np">Choisis un mot de passe (8 caractères minimum)</label>
+      <div style="position:relative"><input id="np" type="password" required minlength="8" autocomplete="new-password" style="padding-right:84px"><button class="linkbtn" id="eye2" type="button" style="position:absolute;right:10px;top:50%;transform:translateY(-50%)">Voir</button></div>
+      <button class="btn block" type="submit">Enregistrer</button>
+    </form>
+    <div id="np-msg"></div>
   </section>
 
   <!-- attente / govinda -->
@@ -162,7 +173,7 @@ const PAGE = 60;
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const show = (id) => { for (const v of ['v-login','v-wait','v-inv']) $('#'+v).classList.toggle('hidden', v !== id); };
+const show = (id) => { for (const v of ['v-login','v-wait','v-inv','v-newpass']) $('#'+v).classList.toggle('hidden', v !== id); };
 const fmt = (n, d = 0) => n == null || n === '' || isNaN(n) ? '' : Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d });
 
 const S = {
@@ -184,6 +195,20 @@ function setMode(signup){
   $('#login-msg').innerHTML = '';
 }
 $('#toggle-mode').onclick = () => setMode(!S.signup);
+const eye = (b, i) => { b.onclick = () => { const h = i.type === 'password'; i.type = h ? 'text' : 'password'; b.textContent = h ? 'Cacher' : 'Voir'; }; };
+eye($('#eye'), $('#pass')); eye($('#eye2'), $('#np'));
+$('#forgot').onclick = async () => {
+  const email = $('#email').value.trim(), out = $('#login-msg');
+  if (!email) { out.innerHTML = '<div class="msg err">Écris d\'abord ton adresse e-mail ci-dessus.</div>'; return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] });
+  out.innerHTML = error ? '<div class="msg err">' + esc(error.message) + '</div>' : '<div class="msg ok">Mail envoyé. Clique sur le lien reçu pour choisir un nouveau mot de passe.</div>';
+};
+$('#f-newpass').onsubmit = async (e) => {
+  e.preventDefault();
+  const { error } = await sb.auth.updateUser({ password: $('#np').value });
+  if (error) { $('#np-msg').innerHTML = '<div class="msg err">' + esc(error.message) + '</div>'; return; }
+  S.recovery = false; const { data } = await sb.auth.getSession(); route(data.session);
+};
 
 $('#f-login').onsubmit = async (e) => {
   e.preventDefault();
@@ -210,7 +235,11 @@ $('#f-login').onsubmit = async (e) => {
 
 $('#btn-logout').onclick = async () => { await sb.auth.signOut(); };
 
-sb.auth.onAuthStateChange((_evt, session) => { route(session); });
+sb.auth.onAuthStateChange((evt, session) => {
+  if (evt === 'PASSWORD_RECOVERY') { S.recovery = true; $('#topbar').classList.add('hidden'); show('v-newpass'); return; }
+  if (S.recovery) return;
+  route(session);
+});
 
 async function route(session){
   S.user = session?.user ?? null;
