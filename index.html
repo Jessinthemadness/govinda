@@ -138,6 +138,13 @@ textarea{min-height:70px;resize:vertical}
       <div id="import-msg"></div>
     </div>
 
+    <div id="statut-box" class="card hidden" style="margin-bottom:14px">
+      <h2>Récupérer tes tris</h2>
+      <p class="muted">Un clic reprend tes choix de l'ancienne Bibliothèque : <b>448 retenues</b> et <b>390 peut-être</b>. Tout le reste reste « À trier ». Rien n'est effacé, tu peux le relancer sans risque.</p>
+      <button class="btn" id="btn-statuts">Récupérer mes tris</button>
+      <div id="statut-msg"></div>
+    </div>
+
     <div class="tools">
       <input id="q" type="text" placeholder="Chercher : référence, matière, catalogue…" autocomplete="off">
       <select id="f-cat"><option value="">Tous les types</option></select>
@@ -292,6 +299,7 @@ async function startInventory(){
     $('#grid').innerHTML = '<div class="msg err">Erreur de lecture : ' + esc(e.message) + '</div>'; return;
   }
   $('#import-box').classList.toggle('hidden', S.articles.length > 0);
+  majStatutBox();
   buildFilters(); render();
 }
 
@@ -482,6 +490,32 @@ $('#btn-import').onclick = async () => {
   }
 };
 $('#import-n').textContent = '3 761';
+
+/* ---------- reprise des tris ---------- */
+function majStatutBox(){
+  const trie = S.articles.some(a => (S.prive.get(a.id)?.statut || 'a_trier') !== 'a_trier');
+  $('#statut-box').classList.toggle('hidden', S.articles.length === 0 || trie);
+}
+$('#btn-statuts').onclick = async () => {
+  const btn = $('#btn-statuts'), msg = $('#statut-msg');
+  btn.disabled = true; msg.innerHTML = '';
+  try {
+    const st = await (await fetch('data/statuts.json')).json();
+    const id = new Map(S.articles.map(a => [a.ref, a.id]));
+    const rows = []; let absents = 0;
+    for (const [statut, refs] of Object.entries(st)) for (const r of refs) {
+      if (id.has(r)) rows.push({ article_id: id.get(r), statut }); else absents++;
+    }
+    for (let i = 0; i < rows.length; i += 400) {
+      const { error } = await sb.from('articles_prive').upsert(rows.slice(i, i + 400), { onConflict: 'article_id' });
+      if (error) throw error;
+    }
+    await loadData(); majStatutBox(); buildFilters(); render();
+    msg.innerHTML = '<div class="msg ok">' + rows.length + ' pièces triées reprises.' + (absents ? ' ' + absents + ' références de ta sélection n\'existent pas dans les 3 761 pièces importées (séries A, P, Q, R) : on les ajoute à part.' : '') + '</div>';
+  } catch (e) {
+    msg.innerHTML = '<div class="msg err">Arrêt : ' + esc(e.message) + '. Tu peux relancer.</div>'; btn.disabled = false;
+  }
+};
 
 /* ---------- demarrage ---------- */
 const { data: { session } } = await sb.auth.getSession();
