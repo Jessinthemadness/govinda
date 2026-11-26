@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Govinda, gestion</title>
+<meta name="theme-color" content="#2b2118">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#faf6ef; --card:#ffffff; --ink:#2b2118; --muted:#7a6c5d; --line:#e8dfd0;
+  --accent:#b07d2b; --accent-d:#8a5f1b; --ok:#2f7d4f; --warn:#c0562b;
+  --favori:#c2415c; --retenu:#2f7d4f; --peut_etre:#c28a1e; --ecarte:#9b9185; --a_trier:#5b7bb3;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header.top{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+header.top h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.3px}
+header.top .sp{flex:1}
+header.top button{background:transparent;border:1px solid #ffffff55;color:#fff;border-radius:999px;padding:6px 12px;font-size:14px}
+main{max-width:1200px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.center{max-width:420px;margin:8vh auto 0}
+h2{margin:0 0 6px;font-size:22px}
+p.muted,.muted{color:var(--muted)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:70px;resize:vertical}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:600}
+.btn:hover{background:var(--accent-d)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.block{width:100%;margin-top:16px}
+.btn[disabled]{opacity:.5;cursor:wait}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px}
+.msg.err{background:#fdecea;color:#8a2d1b}
+.msg.ok{background:#e8f5ee;color:#1d5a37}
+.msg.info{background:#fff4dc;color:#6b4a0e}
+.linkbtn{background:none;border:0;color:var(--accent-d);text-decoration:underline;padding:0}
+
+/* barre d'outils */
+.tools{display:grid;gap:10px;grid-template-columns:1fr;margin-bottom:12px}
+@media(min-width:760px){.tools{grid-template-columns:2fr 1fr 1fr 1fr}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px;display:flex;gap:6px;align-items:center}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip b{font-weight:600}
+.count{color:var(--muted);font-size:14px;margin:4px 2px 10px}
+
+/* grille */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:1150px){.grid{grid-template-columns:repeat(5,1fr)}}
+.item{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.item:hover{border-color:var(--accent)}
+.thumb{width:100%;aspect-ratio:1/1;background-color:#eee;background-repeat:no-repeat;background-size:1000% 1000%;position:relative}
+.badge{position:absolute;left:8px;top:8px;color:#fff;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px}
+.item .meta{padding:8px 10px 10px;font-size:13px}
+.item .ref{font-weight:600;font-size:14px}
+.item .sub{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .price{margin-top:4px;display:flex;justify-content:space-between;gap:6px}
+
+/* fenetre detail */
+.overlay{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:760px){.overlay{align-items:center}}
+.modal{background:var(--bg);width:100%;max-width:880px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+@media(min-width:760px){.modal{border-radius:18px}}
+.modal .cols{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:760px){.modal .cols{grid-template-columns:340px 1fr}}
+.modal .big{width:100%;aspect-ratio:1/1;border-radius:12px;background-repeat:no-repeat;background-size:1000% 1000%;background-color:#eee}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stbtns{display:flex;gap:6px;flex-wrap:wrap}
+.stbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:14px}
+.stbtn.on{color:#fff;border-color:transparent}
+.marge{background:#fff4dc;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:0;background:var(--bg);padding-top:8px}
+.more{display:block;margin:16px auto}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+</style>
+</head>
+<body>
+
+<header class="top hidden" id="topbar">
+  <h1>Govinda</h1>
+  <span class="sp"></span>
+  <span id="who" class="muted" style="color:#ffffffaa;font-size:13px"></span>
+  <button id="btn-logout">Quitter</button>
+</header>
+
+<main>
+  <!-- connexion -->
+  <section id="v-login" class="center card hidden">
+    <h2 id="login-title">Connexion</h2>
+    <p class="muted" id="login-sub">Ton espace de gestion des bijoux Govinda.</p>
+    <form id="f-login" autocomplete="on">
+      <label for="email">Adresse e-mail</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label for="pass">Mot de passe</label>
+      <input id="pass" type="password" required minlength="8" autocomplete="current-password">
+      <button class="btn block" id="btn-login" type="submit">Me connecter</button>
+    </form>
+    <div id="login-msg"></div>
+    <p style="margin-top:14px;font-size:14px"><button class="linkbtn" id="toggle-mode" type="button">Créer mon compte</button></p>
+  </section>
+
+  <!-- attente / govinda -->
+  <section id="v-wait" class="center card hidden">
+    <h2 id="wait-title"></h2>
+    <p id="wait-text" class="muted"></p>
+  </section>
+
+  <!-- inventaire -->
+  <section id="v-inv" class="hidden">
+    <div id="import-box" class="card hidden" style="margin-bottom:14px">
+      <h2>Importer tes pièces</h2>
+      <p class="muted">Ton inventaire est vide. Un clic importe les <span id="import-n"></span> pièces de la Bibliothèque Govinda (photos, catalogue, prix Govinda). Tes statuts et prix de vente se règlent ensuite pièce par pièce.</p>
+      <button class="btn" id="btn-import">Importer mes pièces</button>
+      <div class="prog hidden" id="import-prog"><i></i></div>
+      <div id="import-msg"></div>
+    </div>
+
+    <div class="tools">
+      <input id="q" type="text" placeholder="Chercher : référence, matière, catalogue…" autocomplete="off">
+      <select id="f-cat"><option value="">Tous les types</option></select>
+      <select id="f-cata"><option value="">Tous les catalogues</option></select>
+      <select id="f-tri">
+        <option value="def">Ordre d'origine</option>
+        <option value="pa-asc">Prix Govinda croissant</option>
+        <option value="pa-desc">Prix Govinda décroissant</option>
+        <option value="ref">Référence</option>
+      </select>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="count" id="count"></div>
+    <div class="grid" id="grid"></div>
+    <button class="btn sec more hidden" id="btn-more">Voir plus</button>
+  </section>
+</main>
+
+<div id="modal-root"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SB_URL = 'https://nduyljpqxugwymfxvipz.supabase.co';
+const SB_KEY = 'sb_publishable_4ryhVXHWU8xQvlNyQ3flzw_ZABmOIhh';
+const sb = createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+
+const STATUTS = [
+  ['a_trier','À trier'],['favori','Favori'],['retenu','Retenu'],['peut_etre','Peut-être'],['ecarte','Écarté']
+];
+const LBL = Object.fromEntries(STATUTS);
+const PAGE = 60;
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const show = (id) => { for (const v of ['v-login','v-wait','v-inv']) $('#'+v).classList.toggle('hidden', v !== id); };
+const fmt = (n, d = 0) => n == null || n === '' || isNaN(n) ? '' : Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d });
+
+const S = {
+  user: null, profil: null,
+  articles: [], prive: new Map(),
+  params: { taux_chf_eur: 1.05, taux_inr_eur: 0.01 },
+  f: { q: '', cat: '', cata: '', tri: 'def', statut: 'actifs' },
+  limit: PAGE,
+  signup: false
+};
+
+/* ---------- connexion ---------- */
+function setMode(signup){
+  S.signup = signup;
+  $('#login-title').textContent = signup ? 'Créer mon compte' : 'Connexion';
+  $('#btn-login').textContent = signup ? 'Créer mon compte' : 'Me connecter';
+  $('#toggle-mode').textContent = signup ? 'J\'ai déjà un compte' : 'Créer mon compte';
+  $('#pass').autocomplete = signup ? 'new-password' : 'current-password';
+  $('#login-msg').innerHTML = '';
+}
+$('#toggle-mode').onclick = () => setMode(!S.signup);
+
+$('#f-login').onsubmit = async (e) => {
+  e.preventDefault();
+  const email = $('#email').value.trim(), password = $('#pass').value;
+  const btn = $('#btn-login'); btn.disabled = true;
+  const out = $('#login-msg'); out.innerHTML = '';
+  try {
+    if (S.signup) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split('#')[0] } });
+      if (error) throw error;
+      if (!data.session) out.innerHTML = '<div class="msg ok">Compte créé. Ouvre le mail de confirmation que tu viens de recevoir, clique sur le lien, puis reviens te connecter ici.</div>';
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+  } catch (err) {
+    const m = String(err.message || err);
+    out.innerHTML = '<div class="msg err">' + esc(
+      /Invalid login/i.test(m) ? 'E-mail ou mot de passe incorrect.' :
+      /already registered|already been registered/i.test(m) ? 'Cette adresse a déjà un compte. Connecte-toi.' :
+      /Email not confirmed/i.test(m) ? 'Confirme d\'abord ton e-mail avec le lien reçu.' : m) + '</div>';
+  } finally { btn.disabled = false; }
+};
+
+$('#btn-logout').onclick = async () => { await sb.auth.signOut(); };
+
+sb.auth.onAuthStateChange((_evt, session) => { route(session); });
+
+async function route(session){
+  S.user = session?.user ?? null;
+  $('#topbar').classList.toggle('hidden', !S.user);
+  if (!S.user) { show('v-login'); return; }
+  $('#who').textContent = S.user.email;
+  const { data: p, error } = await sb.from('profiles').select('role,nom').eq('id', S.user.id).maybeSingle();
+  if (error || !p) {
+    $('#wait-title').textContent = 'Profil introuvable';
+    $('#wait-text').textContent = 'Impossible de lire ton profil. Déconnecte-toi puis reconnecte-toi. Si ça persiste, préviens Jess.';
+    show('v-wait'); return;
+  }
+  S.profil = p;
+  if (p.role === 'admin') { await startInventory(); }
+  else if (p.role === 'govinda') {
+    $('#wait-title').textContent = 'Espace Govinda';
+    $('#wait-text').textContent = 'Ton espace arrive bientôt. Tu y verras les commandes à préparer et tu pourras indiquer l\'expédition.';
+    show('v-wait');
+  } else {
+    $('#wait-title').textContent = 'Compte en attente';
+    $('#wait-text').textContent = 'Ton compte est créé. Il doit être validé par l\'administratrice avant d\'accéder aux données.';
+    show('v-wait');
+  }
+}
+
+/* ---------- donnees ---------- */
+async function fetchAll(table, cols = '*', order = 'id'){
+  const out = []; const step = 1000;
+  for (let from = 0; ; from += step) {
+    const { data, error } = await sb.from(table).select(cols).order(order).range(from, from + step - 1);
+    if (error) throw error;
+    out.push(...data);
+    if (data.length < step) break;
+  }
+  return out;
+}
+
+async function loadData(){
+  S.articles = await fetchAll('articles');
+  const pr = await fetchAll('articles_prive', '*', 'article_id');
+  S.prive = new Map(pr.map(r => [r.article_id, r]));
+  const { data: par } = await sb.from('parametres').select('cle,valeur').in('cle', ['taux_chf_eur','taux_inr_eur']);
+  for (const r of par || []) { const v = parseFloat(String(r.valeur).replace(',', '.')); if (v > 0) S.params[r.cle] = v; }
+}
+
+async function startInventory(){
+  show('v-inv');
+  $('#grid').innerHTML = '<p class="muted">Chargement…</p>';
+  try { await loadData(); } catch (e) {
+    $('#grid').innerHTML = '<div class="msg err">Erreur de lecture : ' + esc(e.message) + '</div>'; return;
+  }
+  $('#import-box').classList.toggle('hidden', S.articles.length > 0);
+  buildFilters(); render();
+}
+
+/* ---------- filtres et affichage ---------- */
+function buildFilters(){
+  const cats = [...new Set(S.articles.map(a => a.categorie).filter(Boolean))].sort();
+  const catas = [...new Set(S.articles.map(a => a.catalogue).filter(Boolean))].sort();
+  $('#f-cat').innerHTML = '<option value="">Tous les types</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+  $('#f-cata').innerHTML = '<option value="">Tous les catalogues</option>' + catas.map(c => `<option>${esc(c)}</option>`).join('');
+}
+
+const statutDe = (a) => S.prive.get(a.id)?.statut || 'a_trier';
+
+function filtered(){
+  const f = S.f; const q = f.q.trim().toLowerCase();
+  let list = S.articles.filter(a => {
+    if (!a.actif) return false;
+    const st = statutDe(a);
+    if (f.statut === 'actifs' ? st === 'ecarte' : (f.statut !== 'tous' && st !== f.statut)) return false;
+    if (f.cat && a.categorie !== f.cat) return false;
+    if (f.cata && a.catalogue !== f.cata) return false;
+    if (q) {
+      const hay = [a.ref, a.nom, a.matiere, a.categorie, a.catalogue, a.pierre, (a.tags || []).join(' ')].join(' ').toLowerCase();
+      if (!q.split(/\s+/).every(w => hay.includes(w))) return false;
+    }
+    return true;
+  });
+  if (f.tri === 'pa-asc' || f.tri === 'pa-desc') {
+    const dir = f.tri === 'pa-asc' ? 1 : -1;
+    list = [...list].sort((a, b) => {
+      const x = a.prix_achat_inr, y = b.prix_achat_inr;
+      if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return (x - y) * dir;
+    });
+  } else if (f.tri === 'ref') {
+    list = [...list].sort((a, b) => a.ref.localeCompare(b.ref, 'fr', { numeric: true }));
+  }
+  return list;
+}
+
+function thumbStyle(a){
+  if (a.photo_sprite == null || a.photo_pos == null) return '';
+  const n = String(a.photo_sprite).padStart(2, '0');
+  const col = a.photo_pos % 10, row = Math.floor(a.photo_pos / 10);
+  return `background-image:url(img/sp/s${n}.jpg);background-position:${col * 100 / 9}% ${row * 100 / 9}%`;
+}
+
+function render(){
+  // pastilles de statut
+  const counts = { tous: 0 };
+  for (const a of S.articles) { if (!a.actif) continue; const s = statutDe(a); counts[s] = (counts[s] || 0) + 1; counts.tous++; }
+  const chips = [['actifs', 'Sans les écartés', counts.tous - (counts.ecarte || 0), null], ...STATUTS.map(([k, l]) => [k, l, counts[k] || 0, k]), ['tous', 'Tous', counts.tous, null]];
+  $('#chips').innerHTML = chips.map(([k, l, n, dot]) =>
+    `<button class="chip ${S.f.statut === k ? 'on' : ''}" data-st="${k}">${dot ? `<span class="dot" style="background:var(--${dot})"></span>` : ''}${esc(l)} <b>${n}</b></button>`).join('');
+  $('#chips').querySelectorAll('.chip').forEach(b => b.onclick = () => { S.f.statut = b.dataset.st; S.limit = PAGE; render(); });
+
+  const list = filtered();
+  $('#count').textContent = list.length + (list.length > 1 ? ' pièces' : ' pièce');
+  const slice = list.slice(0, S.limit);
+  $('#grid').innerHTML = slice.map(a => {
+    const st = statutDe(a), pv = S.prive.get(a.id);
+    const vente = pv?.prix_vente_chf != null ? fmt(pv.prix_vente_chf, 2) + ' CHF' : '';
+    const achat = a.prix_achat_inr != null ? fmt(a.prix_achat_inr) + ' ₹' : '';
+    return `<div class="item" data-id="${a.id}">
+      <div class="thumb" style="${thumbStyle(a)}">${st !== 'a_trier' ? `<span class="badge" style="background:var(--${st})">${esc(LBL[st])}</span>` : ''}</div>
+      <div class="meta"><div class="ref">${esc(a.ref)}</div>
+      <div class="sub">${esc(a.categorie || '')}${a.matiere ? ' · ' + esc(a.matiere) : ''}</div>
+      <div class="price"><span class="muted">${esc(achat)}</span><b>${esc(vente)}</b></div></div></div>`;
+  }).join('') || '<p class="muted">Aucune pièce ne correspond.</p>';
+  $('#grid').querySelectorAll('.item').forEach(el => el.onclick = () => openItem(+el.dataset.id));
+  $('#btn-more').classList.toggle('hidden', list.length <= S.limit);
+}
+
+$('#q').oninput = (e) => { S.f.q = e.target.value; S.limit = PAGE; render(); };
+$('#f-cat').onchange = (e) => { S.f.cat = e.target.value; S.limit = PAGE; render(); };
+$('#f-cata').onchange = (e) => { S.f.cata = e.target.value; S.limit = PAGE; render(); };
+$('#f-tri').onchange = (e) => { S.f.tri = e.target.value; S.limit = PAGE; render(); };
+$('#btn-more').onclick = () => { S.limit += PAGE; render(); };
+
+/* ---------- fiche pièce ---------- */
+function openItem(id){
+  const a = S.articles.find(x => x.id === id); if (!a) return;
+  const pv = S.prive.get(id) || { statut: 'a_trier' };
+  let statut = pv.statut || 'a_trier';
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="overlay" id="ov"><div class="modal" role="dialog" aria-label="Fiche pièce">
+    <div class="cols">
+      <div><div class="big" style="${thumbStyle(a)}"></div>
+        <p class="muted" style="font-size:13px;margin:8px 2px">${esc(a.catalogue || '')}${a.prix_achat_note ? '<br>Prix d\'origine : ' + esc(a.prix_achat_note) : ''}</p></div>
+      <div>
+        <h2>${esc(a.ref)}</h2>
+        <div class="stbtns" id="stbtns">${STATUTS.map(([k, l]) => `<button type="button" class="stbtn" data-k="${k}">${esc(l)}</button>`).join('')}</div>
+        <label>Nom</label><input type="text" id="e-nom" value="${esc(a.nom)}" placeholder="Nom commercial (facultatif)">
+        <div class="row2">
+          <div><label>Type</label><input type="text" id="e-cat" value="${esc(a.categorie)}"></div>
+          <div><label>Matière</label><input type="text" id="e-mat" value="${esc(a.matiere)}"></div>
+        </div>
+        <label>Styles, séparés par des virgules</label><input type="text" id="e-tags" value="${esc((a.tags || []).join(', '))}" placeholder="bohème, minimaliste, géométrique">
+        <div class="row2">
+          <div><label>Prix Govinda (roupies)</label><input type="number" step="any" id="e-inr" value="${a.prix_achat_inr ?? ''}"></div>
+          <div><label>Stock</label><input type="number" id="e-stock" value="${a.stock ?? 0}"></div>
+        </div>
+        <div class="row2">
+          <div><label>Prix de vente pro, CHF</label><input type="number" step="any" id="e-vchf" value="${pv.prix_vente_chf ?? ''}"></div>
+          <div><label>Prix de vente pro, EUR</label><input type="number" step="any" id="e-veur" value="${pv.prix_vente_eur ?? ''}"></div>
+        </div>
+        <div class="marge" id="marge"></div>
+        <label>Notes privées</label><textarea id="e-notes">${esc(pv.notes || '')}</textarea>
+        <div id="e-msg"></div>
+        <div class="actions"><button class="btn sec" id="e-close" type="button">Fermer</button><button class="btn" id="e-save" type="button">Enregistrer</button></div>
+      </div></div></div></div>`;
+
+  const paint = () => root.querySelectorAll('.stbtn').forEach(b => {
+    const on = b.dataset.k === statut; b.classList.toggle('on', on); b.style.background = on ? `var(--${b.dataset.k})` : '';
+  });
+  const marge = () => {
+    const inr = parseFloat($('#e-inr').value), vchf = parseFloat($('#e-vchf').value), veur = parseFloat($('#e-veur').value);
+    const cout = isNaN(inr) ? null : inr * S.params.taux_inr_eur;
+    const vente = !isNaN(veur) ? veur : (!isNaN(vchf) ? vchf * S.params.taux_chf_eur : null);
+    $('#marge').innerHTML = (cout == null || vente == null)
+      ? '<span class="muted">Renseigne le prix Govinda et un prix de vente pour voir ta marge.</span>'
+      : `Coût ${fmt(cout, 2)} € · Vente ${fmt(vente, 2)} €<br><b>Marge avant livraison : ${fmt(vente - cout, 2)} € (${fmt((vente - cout) / vente * 100)} %)</b>`;
+  };
+  paint(); marge();
+  root.querySelectorAll('.stbtn').forEach(b => b.onclick = () => { statut = b.dataset.k; paint(); });
+  ['e-inr', 'e-vchf', 'e-veur'].forEach(i => $('#' + i).oninput = marge);
+  const close = () => { root.innerHTML = ''; };
+  $('#e-close').onclick = close;
+  $('#ov').onclick = (e) => { if (e.target.id === 'ov') close(); };
+
+  $('#e-save').onclick = async () => {
+    const btn = $('#e-save'); btn.disabled = true; $('#e-msg').innerHTML = '';
+    const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
+    const upA = {
+      nom: $('#e-nom').value.trim() || null, categorie: $('#e-cat').value.trim() || null, matiere: $('#e-mat').value.trim() || null,
+      tags: $('#e-tags').value.split(',').map(s => s.trim()).filter(Boolean),
+      prix_achat_inr: num($('#e-inr').value), stock: parseInt($('#e-stock').value) || 0, updated_at: new Date().toISOString()
+    };
+    const upP = { article_id: id, statut, prix_vente_chf: num($('#e-vchf').value), prix_vente_eur: num($('#e-veur').value), notes: $('#e-notes').value.trim() || null };
+    try {
+      const r1 = await sb.from('articles').update(upA).eq('id', id); if (r1.error) throw r1.error;
+      const r2 = await sb.from('articles_prive').upsert(upP, { onConflict: 'article_id' }); if (r2.error) throw r2.error;
+      Object.assign(a, upA);
+      S.prive.set(id, { ...(S.prive.get(id) || {}), ...upP });
+      close(); render();
+    } catch (e) {
+      $('#e-msg').innerHTML = '<div class="msg err">Enregistrement impossible : ' + esc(e.message) + '</div>';
+      btn.disabled = false;
+    }
+  };
+}
+
+/* ---------- import de la Bibliotheque ---------- */
+const MAT = { d: 'laiton doré', g: 'perles et pierres', s: 'argent' };
+function ligne(r){
+  const [id, catalogue, cat, inr, raw, size, sprite, pos, mat, alp] = r;
+  let matiere = MAT[mat] || null; if (alp) matiere = (matiere ? matiere + ', ' : '') + 'alpaka';
+  const note = [raw && String(raw) !== String(inr ?? '') ? raw : '', size || '', catalogue === 'New Arrival 2020' && inr != null ? 'prix 2020' : ''].filter(Boolean).join(' · ');
+  return { ref: String(id).trim(), categorie: cat || null, catalogue: catalogue || null, matiere,
+           prix_achat_inr: typeof inr === 'number' ? inr : null, prix_achat_note: note || null,
+           photo_sprite: sprite, photo_pos: pos };
+}
+
+$('#btn-import').onclick = async () => {
+  const btn = $('#btn-import'), msg = $('#import-msg'), bar = $('#import-prog');
+  btn.disabled = true; msg.innerHTML = ''; bar.classList.remove('hidden');
+  const prog = (p) => bar.firstElementChild.style.width = Math.round(p * 100) + '%';
+  try {
+    const rows = await (await fetch('data/items.json')).json();
+    const seen = new Set(), lignes = [];
+    for (const r of rows) { const l = ligne(r); if (!l.ref || seen.has(l.ref)) continue; seen.add(l.ref); lignes.push(l); }
+    const B = 400;
+    for (let i = 0; i < lignes.length; i += B) {
+      const { error } = await sb.from('articles').upsert(lignes.slice(i, i + B), { onConflict: 'ref', ignoreDuplicates: true });
+      if (error) throw error; prog(i / lignes.length * 0.6);
+    }
+    const all = await fetchAll('articles', 'id');
+    for (let i = 0; i < all.length; i += B) {
+      const { error } = await sb.from('articles_prive').upsert(all.slice(i, i + B).map(a => ({ article_id: a.id })), { onConflict: 'article_id', ignoreDuplicates: true });
+      if (error) throw error; prog(0.6 + i / all.length * 0.4);
+    }
+    prog(1);
+    msg.innerHTML = '<div class="msg ok">Import terminé : ' + lignes.length + ' pièces.</div>';
+    await loadData(); $('#import-box').classList.add('hidden'); buildFilters(); render();
+  } catch (e) {
+    msg.innerHTML = '<div class="msg err">L\'import s\'est arrêté : ' + esc(e.message) + '. Tu peux relancer, ce qui est déjà importé ne sera pas doublé.</div>';
+    btn.disabled = false;
+  }
+};
+$('#import-n').textContent = '3 761';
+
+/* ---------- demarrage ---------- */
+const { data: { session } } = await sb.auth.getSession();
+await route(session);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
